@@ -1,0 +1,41 @@
+name: Bevakning geostory.se
+
+# Jens 2026-11-29: one.com stod still (PHP 503/timeout 13:30–15:15) medan statiska filer fungerade.
+# Kollar var 15:e minut att PHP svarar (startsidan förbi cachen, CMS-inloggningen, ett lätt API-anrop).
+# Misslyckas en kontroll två gånger med en minut emellan blir körningen röd och GitHub mejlar.
+# Publikt repo = gratis Actions. Inga hemligheter behövs.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kontrollera PHP på geostory.se
+        run: |
+          urls="https://www.geostory.se/?nc=RND https://www.geostory.se/app/login/?target=cms&nc=RND https://www.geostory.se/api/histmapinfo.php?nc=RND"
+          check() {
+            bad=0
+            for u in $urls; do
+              u=${u//RND/$RANDOM}
+              r=$(curl -s -m 25 -o /dev/null -w '%{http_code} %{time_total}' -A 'GeoStory-uptime/1.0' "$u" || true)
+              code=${r%% *}
+              echo "$r $u"
+              if [ "$code" != "200" ]; then bad=1; fi
+            done
+            return $bad
+          }
+          if check; then echo "OK"; exit 0; fi
+          echo "Fel – försöker igen om 60 s"
+          sleep 60
+          if check; then echo "OK vid andra försöket"; exit 0; fi
+          echo "::error::geostory.se svarar inte (PHP). Kolla one.com."
+          exit 1
