@@ -5,9 +5,10 @@ name: Bevakning geostory.se
 # Misslyckas en kontroll två gånger med en minut emellan blir körningen röd och GitHub mejlar.
 # Publikt repo = gratis Actions. Inga hemligheter behövs.
 
+# 2026-12-01 (Jens: "Ja, flytta bevakningen om det är gratis"): GitHub körde schemat bara ett par gånger per dygn.
+# Bevakningen sköts nu av UptimeRobot (gratis, var 5:e min: startsidan, CMS-inloggningen, api/histmapinfo.php med
+# nyckelordet "layers"; larm till Jens e-post). Det här jobbet finns kvar för att köras för hand.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
